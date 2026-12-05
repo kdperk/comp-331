@@ -78,15 +78,13 @@ class ToolTest {
     }
 
     @Test
-    void getFilesInfoListsSandboxForMissingAndNullArguments() throws IllegalArgumentException, IOException {
+    void getFilesInfoRequiresAnExplicitPath() {
         GetFilesInfoTool tool = new GetFilesInfoTool();
 
-        tool.execute();
-        assertTrue(stdout().contains(fixture.getFileName().toString()));
-
-        output.reset();
-        tool.execute((String[]) null);
-        assertTrue(stdout().contains("Directory"));
+        assertThrows(IllegalArgumentException.class, tool::execute);
+        assertThrows(IllegalArgumentException.class, () -> tool.execute((String[]) null));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute(""));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute("  "));
     }
 
     @Test

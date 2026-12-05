@@ -3,7 +3,6 @@ package edu.comp331;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -25,18 +24,20 @@ public class GetFilesInfoTool implements AgentTool {
     }
 
     /**
-     * Execute the tool with the specified path (must be within the sandbox
-     * directory). Prints file and folder information to the console.
+     * Execute the tool with the specified sandbox-relative path. Prints file and
+     * folder information to the console.
      * 
-     * @param userPath The path to the directory to get information about.
+     * @param args Exactly one sandbox-relative directory path.
      * @throws IOException
      * @throws IllegalArgumentException
      */
     public void execute(String... args) throws IllegalArgumentException, IOException {
-        // default to the base sandbox directory if no path is provided
-        String userPath = (args == null || args.length == 0) ? "" : args[0];
-        if (args != null && args.length > 1) {
-            throw new IllegalArgumentException("Expected at most one path argument.");
+        if (args == null || args.length != 1) {
+            throw new IllegalArgumentException("Expected exactly one path argument.");
+        }
+        String userPath = args[0];
+        if (userPath == null || userPath.isBlank()) {
+            throw new IllegalArgumentException("Path must not be null or blank.");
         }
 
         Path path = AgentTool.validatePath(userPath);

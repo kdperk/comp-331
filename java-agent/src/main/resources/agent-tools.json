@@ -1,0 +1,65 @@
+[
+  {
+    "name": "get_files_info",
+    "description": "List files and subdirectories immediately inside a directory in the sandbox. Use '.' for the sandbox root. The path must be relative to the sandbox.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sandbox-relative directory path, such as '.' or 'src/main/java'."
+        }
+      },
+      "required": ["path"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_file_content",
+    "description": "Read a text file in the sandbox. Content is limited to 10,000 characters and may be truncated. The path must be relative to the sandbox.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sandbox-relative file path, such as 'src/main/java/Example.java'."
+        }
+      },
+      "required": ["path"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "write_file",
+    "description": "Write text to a file in the sandbox, creating it if needed or replacing its existing content. The path must be relative to the sandbox. This action requires human approval before execution.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sandbox-relative file path."
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 10100,
+          "description": "Complete text to write to the file."
+        }
+      },
+      "required": ["path", "content"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "run_java_tests",
+    "description": "Run Maven tests in the sandbox project. This action requires human approval before execution.",
+    "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  }
+]

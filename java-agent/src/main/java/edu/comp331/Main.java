@@ -4,12 +4,12 @@ import io.github.cdimascio.dotenv.Dotenv;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.Date;
 import java.util.HashMap;
@@ -141,6 +141,23 @@ public class Main {
     }
 
     /**
+     * Run a demo of the available tools.
+     * 
+     * @throws IOException
+     * @throws IllegalArgumentException
+     */
+    private static void runToolDemo() throws IllegalArgumentException, IOException {
+        System.out.println("Running tool demo...");
+        GetFilesInfoTool info_tool = new GetFilesInfoTool();
+        GetFileContentTool content_tool = new GetFileContentTool();
+        WriteFileTool write_tool = new WriteFileTool(false);
+        info_tool.execute();
+        content_tool.execute("test.txt");
+        write_tool.execute("test.txt", "This is a test. " + new Date().toString());
+        content_tool.execute("test.txt");
+    }
+
+    /**
      * Main entry point for the program. Parses command line arguments, loads
      * environment variables, and sends a prompt to the Gemini API.
      * 
@@ -159,12 +176,6 @@ public class Main {
         String prompt = "";
 
         for (String arg : args) {
-            if ("--confirm-writes".equals(arg) || "-cw".equals(arg)) {
-                confirmWrites = true;
-            }
-        }
-
-        for (String arg : args) {
             if (arg.startsWith("-")) {
                 Flag flag = flagMap.get(arg);
                 if (flag == null) {
@@ -176,14 +187,7 @@ public class Main {
                     System.exit(0);
                 }
                 if (flag.name().equals("tool-demo")) {
-                    System.out.println("Running tool demo...");
-                    GetFilesInfoTool info_tool = new GetFilesInfoTool();
-                    GetFileContentTool content_tool = new GetFileContentTool();
-                    WriteFileTool write_tool = new WriteFileTool(confirmWrites);
-                    info_tool.execute();
-                    content_tool.execute("test.txt");
-                    write_tool.execute("test.txt", "This is a test. " + new Date().toString());
-                    content_tool.execute("test.txt");
+                    runToolDemo();
                     System.exit(0);
                 }
                 if (flag.name().equals("run-tests")) {
@@ -194,6 +198,9 @@ public class Main {
                 }
                 if (flag.name().equals("verbose")) {
                     verbose = true;
+                }
+                if (flag.name().equals("confirm-writes")) {
+                    confirmWrites = true;
                 }
             } else {
                 if (prompt.isEmpty()) {
@@ -232,6 +239,7 @@ public class Main {
         if (verbose) {
             System.out.println("Sending prompt: \"" + prompt + "\"");
         }
+        
         String response = sendPrompt(prompt, apiKey, verbose);
         System.out.println("\nGemini response:");
         System.out.println(response);
