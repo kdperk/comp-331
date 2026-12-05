@@ -1,4 +1,4 @@
-package edu.comp331;
+package edu.comp331.tools;
 
 import java.io.IOException;
 import java.io.BufferedReader;
@@ -13,7 +13,7 @@ import static edu.comp331.Main.SANDBOX_BASE_DIR;
 
 public class WriteFileTool implements AgentTool {
 
-    static final int MAX_CHARACTERS = 10100;
+    public static final int MAX_CHARACTERS = 10100;
     private final boolean confirmationRequired;
     private final BufferedReader input;
     private final PrintStream output;
@@ -26,7 +26,7 @@ public class WriteFileTool implements AgentTool {
         this(confirmationRequired, System.in, System.out);
     }
 
-    WriteFileTool(boolean confirmationRequired, InputStream input, PrintStream output) {
+    public WriteFileTool(boolean confirmationRequired, InputStream input, PrintStream output) {
         this.confirmationRequired = confirmationRequired;
         this.input = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8));
         this.output = output;

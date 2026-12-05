@@ -1,4 +1,4 @@
-package edu.comp331;
+package edu.comp331.tools;
 
 import java.io.IOException;
 import java.nio.file.Files;

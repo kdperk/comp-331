@@ -4,6 +4,11 @@ import io.github.cdimascio.dotenv.Dotenv;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import edu.comp331.tools.GetFileContentTool;
+import edu.comp331.tools.GetFilesInfoTool;
+import edu.comp331.tools.RunJavaTestsTool;
+import edu.comp331.tools.WriteFileTool;
+
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -239,8 +244,9 @@ public class Main {
         if (verbose) {
             System.out.println("Sending prompt: \"" + prompt + "\"");
         }
-        
+
         String response = sendPrompt(prompt, apiKey, verbose);
+
         System.out.println("\nGemini response:");
         System.out.println(response);
     }

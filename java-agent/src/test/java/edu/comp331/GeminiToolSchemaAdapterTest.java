@@ -4,6 +4,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 
+import edu.comp331.adapters.GeminiToolSchemaAdapter;
+
 import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

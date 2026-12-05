@@ -1,4 +1,4 @@
-package edu.comp331;
+package edu.comp331.tools;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -6,6 +6,8 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
+
+import edu.comp331.Main;
 
 public class RunJavaTestsTool implements AgentTool {
 

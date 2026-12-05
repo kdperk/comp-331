@@ -17,6 +17,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import edu.comp331.tools.GetFileContentTool;
+import edu.comp331.tools.GetFilesInfoTool;
+import edu.comp331.tools.WriteFileTool;
+
 class ToolTest {
 
     private final Path sandbox = Main.SANDBOX_BASE_DIR;

@@ -1,4 +1,4 @@
-package edu.comp331;
+package edu.comp331.tools;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -6,7 +6,7 @@ import java.nio.file.Path;
 
 public class GetFileContentTool implements AgentTool {
 
-    static final int MAX_CHARACTERS = 10000;
+    public static final int MAX_CHARACTERS = 10000;
 
     @Override
     public String name() {

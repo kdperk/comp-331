@@ -1,4 +1,4 @@
-package edu.comp331;
+package edu.comp331.adapters;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
