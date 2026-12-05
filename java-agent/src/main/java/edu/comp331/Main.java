@@ -22,6 +22,7 @@ import java.util.HashMap;
 public class Main {
 
     public static final Path SANDBOX_BASE_DIR = Path.of("../sandbox-calculator").toAbsolutePath().normalize();
+    public static final int MAX_ITERATIONS = 20;
 
     // list of current valid command line flags
     final private static Flag[] VALID_FLAGS = new Flag[] {
@@ -245,6 +246,9 @@ public class Main {
             System.out.println("Sending prompt: \"" + prompt + "\"");
         }
 
+        for (int i = 0; i < MAX_ITERATIONS; ++i) {
+
+        }
         String response = sendPrompt(prompt, apiKey, verbose);
 
         System.out.println("\nGemini response:");
