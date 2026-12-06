@@ -10,15 +10,36 @@ import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import edu.comp331.Message;
-import edu.comp331.ModelResponse;
-import edu.comp331.ToolCall;
-import edu.comp331.ToolRegistry;
+import edu.comp331.messages.GeminiFlashMessage;
+import edu.comp331.responses.GeminiFlashModelResponse;
 
 /**
  * A class that handles the connection to the Gemini 3.8 Flash API.
  */
-public class GeminiFlashConnection {
+public class GeminiFlashConnection implements ModelConnection {
+
+    private String apiKey;
+    private boolean verbose;
+    private String instructions; // general instructions to provide to the model, if any
+                                 // appended to each prompt if present
+
+    public GeminiFlashConnection(String apiKey) {
+        this.apiKey = apiKey;
+        this.verbose = false;
+        this.instructions = null;
+    }
+
+    public GeminiFlashConnection(String apiKey, boolean verbose) {
+        this.apiKey = apiKey;
+        this.verbose = verbose;
+        this.instructions = null;
+    }
+
+    public GeminiFlashConnection(String apiKey, boolean verbose, String instructions) {
+        this.apiKey = apiKey;
+        this.verbose = verbose;
+        this.instructions = instructions;
+    }
 
     /**
      * Sends a prompt to the Gemini API and returns the response.
@@ -30,40 +51,43 @@ public class GeminiFlashConnection {
      * @throws java.io.IOException
      * @throws InterruptedException
      */
-    public static ModelResponse sendPrompt(String prompt, String apiKey, boolean verbose, List<Message> history)
+
+    public GeminiFlashModelResponse sendPrompt(List<GeminiFlashMessage> messages)
             throws java.io.IOException, InterruptedException {
-        return sendPrompt(prompt, apiKey, verbose, null, history);
+        return sendPrompt(messages, null);
     }
 
     /**
      * Sends a prompt to the Gemini API, optionally including tool declarations.
      *
-     * @param prompt  String containing the prompt to pass along
-     * @param apiKey  String Gemini API key to use for the request
-     * @param verbose boolean whether to print verbose output
-     * @param tools   Gemini tool declarations, or null to omit tools
-     * @param history List of previous messages in the conversation
+     * @param messages   List of messages in the conversation
+     * @param apiKey     String Gemini API key to use for the request
+     * @param verbose    boolean whether to print verbose output
+     * @param tools      Gemini tool declarations, or null to omit tools
+     * @param responseId String containing the response ID from the Gemini API
      * @return String containing the response from the Gemini API
      * @throws java.io.IOException
      * @throws InterruptedException
      */
-    public static ModelResponse sendPrompt(String prompt, String apiKey, boolean verbose, JSONArray tools,
-            List<Message> history)
+    public GeminiFlashModelResponse sendPrompt(List<GeminiFlashMessage> messages, JSONArray tools)
             throws java.io.IOException, InterruptedException {
 
-        if (prompt == null || prompt.isBlank()) {
+        if (messages == null || messages.isEmpty() || messages.get(0) == null) {
             throw new IllegalArgumentException("Prompt must not be null or blank.");
         }
-        if (prompt.length() > 5000) {
-            throw new IllegalArgumentException("Prompt must not exceed 5000 characters.");
-        }
+        /*
+         * if (prompt.length() > 5000) {
+         * throw new
+         * IllegalArgumentException("Prompt must not exceed 5000 characters.");
+         * }
+         */
         if (apiKey == null || apiKey.isBlank()) {
             throw new IllegalArgumentException("Gemini API key must not be null or blank.");
         }
 
         String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
 
-        JSONObject requestBody = createRequestBody(prompt, tools, history);
+        JSONObject requestBody = createRequestBody(messages, tools);
 
         HttpClient client = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
@@ -74,7 +98,7 @@ public class GeminiFlashConnection {
         while (true) {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(endpoint))
-                    .timeout(Duration.ofSeconds(50))
+                    .timeout(Duration.ofSeconds(60))
                     .header("Content-Type", "application/json")
                     .header("x-goog-api-key", apiKey)
                     .POST(HttpRequest.BodyPublishers.ofString(requestBody.toString()))
@@ -89,29 +113,10 @@ public class GeminiFlashConnection {
             response = client.send(request, HttpResponse.BodyHandlers.ofString());
             int status = response.statusCode();
 
+            // request was successful, parse the response and return it
             if (status >= 200 && status < 300) {
                 JSONObject json = new JSONObject(response.body());
-
-                JSONArray parts = json.getJSONArray("candidates")
-                        .getJSONObject(0)
-                        .getJSONObject("content")
-                        .getJSONArray("parts");
-
-                JSONObject textObj = null;
-                JSONObject funcObj = null;
-
-                for (int i = 0; i < parts.length(); i++) {
-                    if (parts.getJSONObject(i).has("text")) {
-                        textObj = parts.getJSONObject(i);
-                    } else if (parts.getJSONObject(i).has("functionCall")) {
-                        funcObj = parts.getJSONObject(i);
-                    }
-                }
-
-                String text = textObj == null ? null : textObj.getString("text");
-                ToolCall toolCall = extractToolCall(funcObj);
-
-                return new ModelResponse(text, toolCall);
+                return GeminiFlashModelResponse.fromJson(json);
             }
 
             boolean retryable = status == 500 || status == 502 || status == 503;
@@ -138,12 +143,25 @@ public class GeminiFlashConnection {
         }
     }
 
-    static JSONObject createRequestBody(String prompt, JSONArray tools, List<Message> history) {
+    /**
+     * Creates a request body for the Gemini API call, including the message history
+     * and optional tool declarations.
+     * 
+     * @param messages list of Message objects representing the conversation history
+     * @param tools    JSONArray of tool declarations
+     * @return JSONObject representing the request body for the Gemini API call
+     */
+    public JSONObject createRequestBody(List<GeminiFlashMessage> messages, JSONArray tools) {
         JSONObject requestBody = new JSONObject();
+        if (instructions != null && !instructions.isBlank()) {
+            requestBody.put("systemInstruction", new JSONObject()
+                    .put("parts", new JSONArray()
+                            .put(new JSONObject().put("text", instructions))));
+        }
 
         JSONArray contents = new JSONArray();
-        history.add(Message.user(prompt));
-        for (Message message : history) {
+
+        for (GeminiFlashMessage message : messages) {
             contents.put(message.toJson());
         }
 
@@ -154,29 +172,5 @@ public class GeminiFlashConnection {
         }
 
         return requestBody;
-    }
-
-    private static ToolCall extractToolCall(JSONObject funcObj) {
-        ToolCall call = null;
-
-        if (funcObj != null) {
-            String toolName = funcObj.getString("name");
-            JSONObject argsObj = funcObj.getJSONObject("args");
-            String path = argsObj.optString("path", null);
-            String content = argsObj.optString("content", null);
-
-            if (argsObj.length() > 0 && path == null) {
-                throw new IllegalArgumentException(
-                        "Function call arguments must include 'path' if any arguments are provided.");
-            }
-
-            String[] args = new String[argsObj.length()];
-            args[0] = path;
-            args[1] = content;
-
-            call = new ToolCall(toolName, args);
-        }
-
-        return call;
     }
 }

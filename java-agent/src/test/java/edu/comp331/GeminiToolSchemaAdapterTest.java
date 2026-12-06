@@ -32,9 +32,21 @@ class GeminiToolSchemaAdapterTest {
                 .getJSONObject("path").has("minLength"));
 
         JSONObject writeFile = findDeclaration(declarations, "write_file");
-        JSONObject content = writeFile.getJSONObject("parameters")
-                .getJSONObject("properties").getJSONObject("content");
+        JSONObject writeParameters = writeFile.getJSONObject("parameters");
+        JSONObject writeProperties = writeParameters.getJSONObject("properties");
+        JSONObject content = writeProperties.getJSONObject("content");
+        assertEquals("STRING", writeProperties.getJSONObject("path").getString("type"));
+        assertEquals("STRING", content.getString("type"));
+        assertEquals(2, writeParameters.getJSONArray("required").length());
+        assertEquals("path", writeParameters.getJSONArray("required").getString(0));
+        assertEquals("content", writeParameters.getJSONArray("required").getString(1));
         assertFalse(content.has("maxLength"));
+
+        JSONObject getFileContent = findDeclaration(declarations, "get_file_content");
+        assertEquals("STRING", getFileContent.getJSONObject("parameters")
+                .getJSONObject("properties").getJSONObject("path").getString("type"));
+        assertEquals("path", getFileContent.getJSONObject("parameters")
+                .getJSONArray("required").getString(0));
 
         JSONObject runTests = findDeclaration(declarations, "run_java_tests");
         assertFalse(runTests.has("parameters"));

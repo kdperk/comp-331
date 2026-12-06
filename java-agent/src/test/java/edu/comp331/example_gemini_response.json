@@ -1,0 +1,39 @@
+{
+  "candidates": [
+    {
+      "finishMessage": "Model generated function call(s).",
+      "finishReason": "STOP",
+      "index": 0,
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "functionCall": {
+              "args": {
+                "path": "."
+              },
+              "name": "get_files_info",
+              "id": "call_12525331346249787120"
+            },
+            "thoughtSignature": "EukCCuYCAVjVB3sgTQGPSX7eupFnfWpLfagHsk9AgprA0sMpD6ASAamDbEDroKPKtQySFCLf6Efu1CtgVRGkHad+nvwiqCr8ObapITuzZjrHs3EldlR2F1p9NEqasadRaxXLQ4L0BbQAkzqzF3X/lp9FWIbDpPCakNC8uPptpP373ivvanIkhAjeD+lh9oEuXzkc26es10ztHYrNf2xLRfLMDo5NNuzYLsxqVj0EDM4F5iJg7HKGSzTrQjVVzfxOMxzPacEskrDHDLSHOgqlC4eyKVRCUG2ij8DP2sOdl5VrkSvMGYP4YFv/kOO0H6cb3Wvce+8/ooCxxBTEybHMLBEuy8uYVMQU2hWj5ZgQYZC7YRpuGEQKdGPd377WLqRX25UC9l90wvk4OxSNZu43VtUdv/6tge6Jt2UBDwqnKWZ1Zuw//E/Es1rUtCtIm5sxXIBhF3I9ggPPmuT2sJeOjWX88WlzswrR66YBbA=="
+          }
+        ]
+      }
+    }
+  ],
+  "modelVersion": "gemini-3.8-flash",
+  "usageMetadata": {
+    "candidatesTokenCount": 18,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 353
+      }
+    ],
+    "thoughtsTokenCount": 47,
+    "totalTokenCount": 418,
+    "serviceTier": "standard",
+    "promptTokenCount": 353
+  },
+  "responseId": "hdgUa-KiJZ6l_uMPo5jSsAk"
+}

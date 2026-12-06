@@ -1,31 +1,26 @@
 package edu.comp331;
 
-import java.util.Set;
-
 public class Utils {
 
-    /***
-     * Checks if a tool call requires approval before execution.
-     * 
-     * @param toolCall The tool call to check.
-     * @return true if the tool call requires approval, false otherwise.
-     */
-    public static boolean requiresApproval(ToolCall toolCall) {
-        // Define the tools that require approval before execution
-        Set<String> toolsRequiringApproval = Set.of("write_file", "delete_file", "run_java_tests");
-
-        return toolsRequiringApproval.contains(toolCall.getToolName());
-    }
-
     /**
-     * Checks if a tool call has been approved by a human.
+     * Prompts the user for approval of a tool call.
      *
-     * @param toolCall The tool call to check.
-     * @return true if the tool call has been approved by a human, false otherwise.
+     * @param toolCall the tool call to be approved
+     * @return true if the user approves, false otherwise
      */
-    public static boolean approvedByHuman(ToolCall toolCall) {
-        // For nowl, assume that the user has approved the tool call.
-        return true;
+    public static boolean promptForApproval(ToolCall toolCall) {
+        boolean isApproved = false;
+
+        // Prompt the user for approval
+        System.out.println(
+                "Tool call requires approval: " + toolCall.getToolName() + " with arguments: " + toolCall.getArgs());
+        System.out.print("Approve? (y/n): ");
+        java.util.Scanner scanner = new java.util.Scanner(System.in);
+        String input = scanner.nextLine();
+        isApproved = "y".equalsIgnoreCase(input) || "yes".equalsIgnoreCase(input);
+        scanner.close();
+
+        return isApproved;
     }
 
 }

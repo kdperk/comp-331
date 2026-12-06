@@ -1,0 +1,70 @@
+{
+  "systemInstruction": {
+    "parts": [
+      {
+        "text": "Follow the repository's coding conventions. Keep changes focused."
+      }
+    ]
+  },
+  "contents": [
+    {
+      "role": "user",
+      "parts": [
+        {
+          "text": "Your prompt goes here"
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "args": {
+              "path": "."
+            },
+            "name": "get_files_info",
+            "id": "call_12525331346249787120"
+          },
+          "thoughtSignature": "EukCCuYCAVjVB3sgTQGPSX7eupFnfWpLfagHsk9AgprA0sMpD6ASAamDbEDroKPKtQySFCLf6Efu1CtgVRGkHad+nvwiqCr8ObapITuzZjrHs3EldlR2F1p9NEqasadRaxXLQ4L0BbQAkzqzF3X/lp9FWIbDpPCakNC8uPptpP373ivvanIkhAjeD+lh9oEuXzkc26es10ztHYrNf2xLRfLMDo5NNuzYLsxqVj0EDM4F5iJg7HKGSzTrQjVVzfxOMxzPacEskrDHDLSHOgqlC4eyKVRCUG2ij8DP2sOdl5VrkSvMGYP4YFv/kOO0H6cb3Wvce+8/ooCxxBTEybHMLBEuy8uYVMQU2hWj5ZgQYZC7YRpuGEQKdGPd377WLqRX25UC9l90wvk4OxSNZu43VtUdv/6tge6Jt2UBDwqnKWZ1Zuw//E/Es1rUtCtIm5sxXIBhF3I9ggPPmuT2sJeOjWX88WlzswrR66YBbA=="
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "call_12525331346249787120",
+            "name": "get_files_info",
+            "response": {
+              "output": "mock directory listing"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "functionDeclarations": [
+        {
+          "name": "get_files_info",
+          "description": "List files and subdirectories immediately inside a directory in the sandbox. Use '.' for the sandbox root. The path must be relative to the sandbox.",
+          "parameters": {
+            "type": "OBJECT",
+            "properties": {
+              "path": {
+                "type": "STRING",
+                "description": "Sandbox-relative directory path, such as '.' or 'src/main/java'."
+              }
+            },
+            "required": [
+              "path"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

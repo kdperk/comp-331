@@ -10,6 +10,11 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 
+/**
+ * Adapter for converting provider-neutral tool definitions to Gemini's
+ * generateContent request shape.
+ * This class is not meant to be instantiated; all methods are static.
+ */
 public final class GeminiToolSchemaAdapter implements SchemaAdapter {
     private static final Set<String> GEMINI_SCHEMA_FIELDS = Set.of(
             "type", "description", "enum", "items", "properties", "required", "nullable");
@@ -66,6 +71,13 @@ public final class GeminiToolSchemaAdapter implements SchemaAdapter {
                 new JSONObject().put("functionDeclarations", declarations));
     }
 
+    /**
+     * Helper function to determine if a schema has no parameters (i.e., is an empty
+     * object).
+     * 
+     * @param schema the generic schema to check
+     * @return true if the schema has no parameters, false otherwise
+     */
     private static boolean hasNoParameters(JSONObject schema) {
         if (!"object".equalsIgnoreCase(schema.optString("type"))) {
             return false;
@@ -76,6 +88,14 @@ public final class GeminiToolSchemaAdapter implements SchemaAdapter {
                 && (required == null || required.isEmpty());
     }
 
+    /**
+     * Helper function to convert specific schema fields to Gemini's generateContent
+     * request shape.
+     * 
+     * @param schema the specific field to convert
+     * @return JSONObject containing the converted schema
+     * @throws IllegalArgumentException if the schema contains unsupported fields
+     */
     private static JSONObject convertSchema(JSONObject schema) {
         for (String field : schema.keySet()) {
             if (!GEMINI_SCHEMA_FIELDS.contains(field)

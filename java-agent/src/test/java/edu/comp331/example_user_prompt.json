@@ -1,0 +1,41 @@
+{
+  "systemInstruction": {
+    "parts": [
+      {
+        "text": "Follow the repository's coding conventions. Keep changes focused."
+      }
+    ]
+  },
+  "contents": [
+    {
+      "role": "user",
+      "parts": [
+        {
+          "text": "Your prompt goes here"
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "functionDeclarations": [
+        {
+          "name": "get_files_info",
+          "description": "List files and subdirectories immediately inside a directory in the sandbox. Use '.' for the sandbox root. The path must be relative to the sandbox.",
+          "parameters": {
+            "type": "OBJECT",
+            "properties": {
+              "path": {
+                "type": "STRING",
+                "description": "Sandbox-relative directory path, such as '.' or 'src/main/java'."
+              }
+            },
+            "required": [
+              "path"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

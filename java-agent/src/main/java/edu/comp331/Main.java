@@ -6,6 +6,8 @@ import org.json.JSONObject;
 
 import edu.comp331.adapters.GeminiToolSchemaAdapter;
 import edu.comp331.connections.GeminiFlashConnection;
+import edu.comp331.messages.GeminiFlashMessage;
+import edu.comp331.responses.GeminiFlashModelResponse;
 import edu.comp331.tools.AgentTool;
 import edu.comp331.tools.GetFileContentTool;
 import edu.comp331.tools.GetFilesInfoTool;
@@ -21,7 +23,7 @@ import java.util.List;
 public class Main {
 
     public static final Path SANDBOX_BASE_DIR = Path.of("../sandbox-calculator").toAbsolutePath().normalize();
-    public static final int MAX_ITERATIONS = 20;
+    public static final int MAX_ITERATIONS = 5;
 
     // list of current valid command line flags
     final private static Flag[] VALID_FLAGS = new Flag[] {
@@ -87,7 +89,6 @@ public class Main {
             flagMap.put("--" + flag.name(), flag);
         }
         boolean verbose = false;
-        boolean confirmWrites = false;
         String prompt = "";
 
         for (String arg : args) {
@@ -114,9 +115,7 @@ public class Main {
                 if (flag.name().equals("verbose")) {
                     verbose = true;
                 }
-                if (flag.name().equals("confirm-writes")) {
-                    confirmWrites = true;
-                }
+
             } else {
                 if (prompt.isEmpty()) {
                     prompt = arg;
@@ -148,21 +147,75 @@ public class Main {
             throw new RuntimeException("GEMINI_API_KEY was not found. Add it to .env or your environment.");
         }
 
-        // String prompt = "In one paragraph, explain why clear requirements help
-        // software teams build better systems.";
-
         if (verbose) {
             System.out.println("Sending prompt: \"" + prompt + "\"");
         }
 
-        ModelResponse response = null;
-        List<Message> history = new ArrayList<>();
+        String mockRes = "{\r\n" + //
+                "  \"candidates\": [{\r\n" + //
+                "    \"finishMessage\": \"Model generated function call(s).\",\r\n" + //
+                "    \"finishReason\": \"STOP\",\r\n" + //
+                "    \"index\": 0,\r\n" + //
+                "    \"content\": {\r\n" + //
+                "      \"role\": \"model\",\r\n" + //
+                "      \"parts\": [{\r\n" + //
+                "        \"functionCall\": {\r\n" + //
+                "          \"args\": {\"path\": \".\"},\r\n" + //
+                "          \"name\": \"get_files_info\",\r\n" + //
+                "          \"id\": \"call_12525331346249787120\"\r\n" + //
+                "        },\r\n" + //
+                "        \"thoughtSignature\": \"EukCCuYCAVjVB3sgTQGPSX7eupFnfWpLfagHsk9AgprA0sMpD6ASAamDbEDroKPKtQySFCLf6Efu1CtgVRGkHad+nvwiqCr8ObapITuzZjrHs3EldlR2F1p9NEqasadRaxXLQ4L0BbQAkzqzF3X/lp9FWIbDpPCakNC8uPptpP373ivvanIkhAjeD+lh9oEuXzkc26es10ztHYrNf2xLRfLMDo5NNuzYLsxqVj0EDM4F5iJg7HKGSzTrQjVVzfxOMxzPacEskrDHDLSHOgqlC4eyKVRCUG2ij8DP2sOdl5VrkSvMGYP4YFv/kOO0H6cb3Wvce+8/ooCxxBTEybHMLBEuy8uYVMQU2hWj5ZgQYZC7YRpuGEQKdGPd377WLqRX25UC9l90wvk4OxSNZu43VtUdv/6tge6Jt2UBDwqnKWZ1Zuw//E/Es1rUtCtIm5sxXIBhF3I9ggPPmuT2sJeOjWX88WlzswrR66YBbA==\"\r\n"
+                + //
+                "      }]\r\n" + //
+                "    }\r\n" + //
+                "  }],\r\n" + //
+                "  \"modelVersion\": \"gemini-3.8-flash\",\r\n" + //
+                "  \"usageMetadata\": {\r\n" + //
+                "    \"candidatesTokenCount\": 18,\r\n" + //
+                "    \"promptTokensDetails\": [{\r\n" + //
+                "      \"modality\": \"TEXT\",\r\n" + //
+                "      \"tokenCount\": 353\r\n" + //
+                "    }],\r\n" + //
+                "    \"thoughtsTokenCount\": 47,\r\n" + //
+                "    \"totalTokenCount\": 418,\r\n" + //
+                "    \"serviceTier\": \"standard\",\r\n" + //
+                "    \"promptTokenCount\": 353\r\n" + //
+                "  },\r\n" + //
+                "  \"responseId\": \"hdgUa-KiJZ6l_uMPo5jSsAk\"\r\n" + //
+                "}";
+        /*
+         * JSONObject json = new JSONObject(mockRes);
+         * GeminiFlashModelResponse res = GeminiFlashModelResponse.fromJson(json);
+         * ToolCall mockCall = res.getToolCall();
+         * System.out.println(mockCall.toString());
+         * GeminiFlashMessage mockMsg = res.asMessage();
+         * System.out.println(mockMsg.toString());
+         * AgentTool mockTool = ToolRegistry.getTool(mockCall.getToolName());
+         * String toolResult = mockTool.execute(true, mockCall.getArgArray());
+         * System.out.println(toolResult);
+         * GeminiFlashMessage mockMsg2 = GeminiFlashMessage.toolResult(toolResult,
+         * mockCall);
+         * boolean b = Utils.promptForApproval(mockCall);
+         * System.out.println(b ? "Approved" : "Not approved");
+         * 
+         * System.exit(0);
+         */
+
+        String instructions = "You have up to " + MAX_ITERATIONS
+                + " turns to complete the task. Use only the provided tools, stay within the sandbox, and report blockers rather than repeating failed actions. A turn is defined as a response from you, regardless of if it contains plain text or a tool call.";
+        GeminiFlashConnection connection = new GeminiFlashConnection(apiKey, verbose, instructions);
+        GeminiFlashModelResponse response = null;
+        List<GeminiFlashMessage> messages = new ArrayList<>(List.of(GeminiFlashMessage.user(prompt)));
         JSONArray geminiTools = GeminiToolSchemaAdapter.loadTools();
 
+        int count = 0;
+        int toolRequests = 0, toolExecutions = 0;
         for (int i = 0; i < MAX_ITERATIONS; ++i) {
-            response = GeminiFlashConnection.sendPrompt(prompt, apiKey, verbose, geminiTools, history);
+            ++count;
 
-            history.add(response.asMessage());
+            response = connection.sendPrompt(messages, geminiTools);
+
+            messages.add(response.asMessage());
 
             if (!response.hasToolCall()) {
                 if (verbose) {
@@ -171,38 +224,54 @@ public class Main {
                 break;
             }
 
+            ++toolRequests;
             ToolCall call = response.getToolCall();
-            if (Utils.requiresApproval(call) && !Utils.approvedByHuman(call)) {
-                if (verbose) {
-                    System.out.println("Tool call requires approval but was not approved. Skipping.");
-                }
-                history.add(Message.tool("Tool call requires approval but was not approved. Skipping."));
-                continue;
-            }
 
             AgentTool tool = ToolRegistry.getTool(call.getToolName());
             if (tool == null) {
                 if (verbose) {
                     System.err.println("Unknown tool: " + call.getToolName());
                 }
-                history.add(Message.tool("Unknown tool: " + call.getToolName()));
+                messages.add(GeminiFlashMessage.toolError("Unknown tool: " + call.getToolName(), call));
                 continue;
             }
 
-            try {
-                String result = tool.execute(verbose, call.getArgs());
-                history.add(Message.tool(result));
+            if (ToolRegistry.requiresApproval(call)) {
+                if (verbose) {
+                    System.out.println("Tool call requires approval. Prompting user...");
+                }
+                if (!Utils.promptForApproval(call)) {
+                    if (verbose) {
+                        System.out.println("Tool call not approved. Skipping.");
+                    }
+                    messages.add(GeminiFlashMessage.toolError(
+                            "Tool call requires approval but was not approved. Skipping.", call));
+                    continue;
+                }
+            }
 
+            try {
+                String result = tool.execute(verbose, call.getArgArray());
+                messages.add(GeminiFlashMessage.toolResult(result, call));
+                ++toolExecutions;
             } catch (Exception e) {
                 if (verbose) {
                     System.err.println("Error executing tool " + call.getToolName() + ": " + e.getMessage());
                     // e.printStackTrace();
                 }
-                history.add(Message.tool("Error executing tool " + call.getToolName() + ": " + e.getMessage()));
+                messages.add(GeminiFlashMessage.toolError(
+                        "Error executing tool " + call.getToolName() + ": " + e.getMessage(),
+                        call));
             }
         }
 
-        System.out.println("\nGemini summary:");
-        System.out.println(response.getText());
+        System.out.println("\nGemini summary: ");
+        System.out.println("  Iterations: " + count);
+        System.out.println("  Messages exchanged: " + messages.size());
+        System.out.println(
+                "  Tool calls made: " + toolRequests);
+        System.out.println(
+                "  Tool executions: " + toolExecutions);
+        System.out.println("\n" + response.getText() + "\n");
     }
 }
