@@ -10,7 +10,7 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 
-public final class GeminiToolSchemaAdapter {
+public final class GeminiToolSchemaAdapter implements SchemaAdapter {
     private static final Set<String> GEMINI_SCHEMA_FIELDS = Set.of(
             "type", "description", "enum", "items", "properties", "required", "nullable");
     private static final Set<String> JAVA_ENFORCED_FIELDS = Set.of(
@@ -28,7 +28,7 @@ public final class GeminiToolSchemaAdapter {
      * @return an array containing Gemini's tools declaration
      * @throws IOException if the schema resource cannot be read
      */
-    public static JSONArray loadGeminiTools() throws IOException {
+    public static JSONArray loadTools() throws IOException {
         JSONArray definitions;
         try (InputStream input = GeminiToolSchemaAdapter.class
                 .getResourceAsStream("/agent-tools.json")) {

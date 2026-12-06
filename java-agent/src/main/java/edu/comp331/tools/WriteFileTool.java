@@ -43,7 +43,7 @@ public class WriteFileTool implements AgentTool {
     }
 
     @Override
-    public void execute(String... args) {
+    public String execute(boolean verbose, String... args) {
         try {
             if (args == null || args.length != 2) {
                 throw new IllegalArgumentException("Expected a file path and text value.");
@@ -70,12 +70,20 @@ public class WriteFileTool implements AgentTool {
             }
 
             if (confirmationRequired && !confirmWrite(path)) {
-                output.println("\tWrite cancelled.");
-                return;
+                // output.println("\tWrite cancelled.");
+                if (verbose) {
+                    System.out.println("\tWrite cancelled.");
+                }
+                return "\tWrite cancelled.";
             }
 
             Files.writeString(path, content);
-            output.println("\tSuccessfully wrote data to " + path);
+            // output.println("\tSuccessfully wrote data to " + path);
+            if (verbose) {
+                System.out.println("\tSuccessfully wrote data to " + path);
+            }
+            return "\tSuccessfully wrote data to " + path;
+
         } catch (IOException | RuntimeException e) {
             System.err.println("\tFailed to write file: " + e.getMessage());
             if (e instanceof RuntimeException runtimeException) {

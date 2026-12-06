@@ -34,5 +34,5 @@ public interface AgentTool {
 
     public String description();
 
-    public void execute(String... args) throws IllegalArgumentException, IOException;
+    public String execute(boolean verbose, String... args) throws IllegalArgumentException, IOException;
 }

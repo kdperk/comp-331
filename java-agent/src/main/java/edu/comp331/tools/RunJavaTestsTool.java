@@ -24,7 +24,7 @@ public class RunJavaTestsTool implements AgentTool {
     }
 
     @Override
-    public void execute(String... args) {
+    public String execute(boolean verbose, String... args) {
         if (args == null || args.length != 0) {
             throw new IllegalArgumentException("This tool does not accept arguments.");
         }
@@ -49,19 +49,29 @@ public class RunJavaTestsTool implements AgentTool {
             if (!process.waitFor(TIMEOUT.toSeconds(), TimeUnit.SECONDS)) {
                 process.toHandle().descendants().forEach(ProcessHandle::destroyForcibly);
                 process.destroyForcibly();
-                System.err.println("Maven tests failed: timed out after 30 seconds.");
+                if (verbose) {
+                    System.err.println("Maven tests failed: timed out after " + TIMEOUT.getSeconds() + " seconds.");
+                }
                 throw new RuntimeException("Maven tests timed out after 30 seconds.");
             }
 
             int exitCode = process.exitValue();
             if (exitCode != 0) {
-                System.err.println("Maven tests failed with exit code " + exitCode + ".");
-                throw new RuntimeException("Maven tests failed with exit code " + exitCode + ".");
+                if (verbose) {
+                    System.err.println("Maven tests failed with exit code " + exitCode + ".");
+                }
+
+                // throw new RuntimeException("Maven tests failed with exit code " + exitCode +
+                // ".");
+                return "Maven tests failed with exit code " + exitCode + ".";
             }
 
-            System.out.println("Maven tests completed successfully.");
+            return "Maven tests completed successfully.";
+
         } catch (IOException e) {
-            System.err.println("Failed to start Maven tests: " + e.getMessage());
+            if (verbose) {
+                System.err.println("Failed to start Maven tests: " + e.getMessage());
+            }
             throw new RuntimeException("Failed to start Maven tests.", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -69,7 +79,9 @@ public class RunJavaTestsTool implements AgentTool {
                 process.toHandle().descendants().forEach(ProcessHandle::destroyForcibly);
                 process.destroyForcibly();
             }
-            System.err.println("Maven tests were interrupted.");
+            if (verbose) {
+                System.err.println("Maven tests were interrupted.");
+            }
             throw new RuntimeException("Maven tests were interrupted.", e);
         }
     }

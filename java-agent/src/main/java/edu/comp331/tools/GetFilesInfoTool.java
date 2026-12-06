@@ -31,10 +31,11 @@ public class GetFilesInfoTool implements AgentTool {
      * @throws IOException
      * @throws IllegalArgumentException
      */
-    public void execute(String... args) throws IllegalArgumentException, IOException {
+    public String execute(boolean verbose, String... args) throws IllegalArgumentException, IOException {
         if (args == null || args.length != 1) {
             throw new IllegalArgumentException("Expected exactly one path argument.");
         }
+        StringBuilder resultBuilder = new StringBuilder();
         String userPath = args[0];
         if (userPath == null || userPath.isBlank()) {
             throw new IllegalArgumentException("Path must not be null or blank.");
@@ -48,9 +49,9 @@ public class GetFilesInfoTool implements AgentTool {
 
         List<Path> files = new ArrayList<>(), directories = new ArrayList<>();
 
-        System.out.println("\n\tDirectory " + path.toString() + "\n");
-        System.out.println("Type" + " ".repeat(5) + "Size (bytes)" + " ".repeat(5) + "Name");
-        System.out.println("-".repeat(4) + " ".repeat(5) + "-".repeat(12) + " ".repeat(5) + "-".repeat(4));
+        resultBuilder.append("\n\tDirectory " + path.toString() + "\n");
+        resultBuilder.append("Type" + " ".repeat(5) + "Size (bytes)" + " ".repeat(5) + "Name\n");
+        resultBuilder.append("-".repeat(4) + " ".repeat(5) + "-".repeat(12) + " ".repeat(5) + "-".repeat(4) + "\n");
 
         try (Stream<Path> paths = Files.list((path))) {
             paths.forEach((val) -> {
@@ -62,20 +63,27 @@ public class GetFilesInfoTool implements AgentTool {
                         throw new RuntimeException(e);
                     }
                     files.add(val);
-                    System.out.printf("%-4s" + " ".repeat(5), "F");
-                    System.out.printf("%-12d" + " ".repeat(5), size);
-                    System.out.printf("%-50s\n", path.relativize(val));
+                    resultBuilder.append(String.format("%-4s" + " ".repeat(5), "F"));
+                    resultBuilder.append(String.format("%-12d" + " ".repeat(5), size));
+                    resultBuilder.append(String.format("%-50s\n", path.relativize(val)));
                 } else if (Files.isDirectory(val)) {
                     directories.add(val);
-                    System.out.printf("%-4s" + " ".repeat(5), "D");
-                    System.out.printf("%-12s" + " ".repeat(5), "");
-                    System.out.printf("%-50s\n", path.relativize(val));
+                    resultBuilder.append(String.format("%-4s" + " ".repeat(5), "D"));
+                    resultBuilder.append(String.format("%-12s" + " ".repeat(5), ""));
+                    resultBuilder.append(String.format("%-50s\n", path.relativize(val)));
                 }
             });
 
         } catch (IOException e) {
-            System.err.println("Error occurred while getting files info: " + e.getMessage());
+            throw e;
+            // System.err.println("Error occurred while getting files info: " +
+            // e.getMessage());
         }
+
+        if (verbose) {
+            System.out.println(resultBuilder.toString());
+        }
+        return resultBuilder.toString();
     }
 
 }

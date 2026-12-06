@@ -15,7 +15,7 @@ class GeminiToolSchemaAdapterTest {
 
     @Test
     void convertsToolSchemasToGeminiDeclarations() throws IOException {
-        JSONArray tools = GeminiToolSchemaAdapter.loadGeminiTools();
+        JSONArray tools = GeminiToolSchemaAdapter.loadTools();
 
         assertEquals(1, tools.length());
         JSONArray declarations = tools.getJSONObject(0).getJSONArray("functionDeclarations");

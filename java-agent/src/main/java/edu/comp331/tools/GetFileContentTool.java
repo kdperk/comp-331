@@ -19,10 +19,11 @@ public class GetFileContentTool implements AgentTool {
     }
 
     @Override
-    public void execute(String... args) throws IllegalArgumentException, IOException {
+    public String execute(boolean verbose, String... args) throws IllegalArgumentException, IOException {
         if (args == null || args.length != 1) {
             throw new IllegalArgumentException("Expected exactly one path argument.");
         }
+        StringBuilder resultBuilder = new StringBuilder();
         String userPath = args[0];
         Path path = AgentTool.validatePath(userPath);
         if (!Files.isRegularFile(path)) {
@@ -36,17 +37,23 @@ public class GetFileContentTool implements AgentTool {
                     contentBuilder.append((char) c);
                 }
                 if (reader.read() != -1) {
-                    System.out.println("\tFile content exceeds " + MAX_CHARACTERS + " characters. Truncating output.");
                     contentBuilder.append("...");
+                    contentBuilder
+                            .append("\tFile content exceeds " + MAX_CHARACTERS + " characters. Truncating output.");
                 }
             }
-            String content = contentBuilder.toString();
 
-            System.out.println("\n\tContent of file " + path.toString() + "\n");
-            System.out.println(content + "\n");
+            resultBuilder.append("\n\tContent of file " + path.toString() + "\n");
+            resultBuilder.append(contentBuilder.toString() + "\n");
         } catch (IOException e) {
             throw new RuntimeException("Error reading file: " + e.getMessage());
         }
+
+        if (verbose) {
+            System.out.println(resultBuilder.toString());
+        }
+
+        return resultBuilder.toString();
     }
 
 }

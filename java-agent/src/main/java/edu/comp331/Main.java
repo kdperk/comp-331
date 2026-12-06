@@ -4,20 +4,19 @@ import io.github.cdimascio.dotenv.Dotenv;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import edu.comp331.adapters.GeminiToolSchemaAdapter;
+import edu.comp331.connections.GeminiFlashConnection;
+import edu.comp331.tools.AgentTool;
 import edu.comp331.tools.GetFileContentTool;
 import edu.comp331.tools.GetFilesInfoTool;
 import edu.comp331.tools.RunJavaTestsTool;
 import edu.comp331.tools.WriteFileTool;
-
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.file.Path;
-import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 
 public class Main {
 
@@ -33,96 +32,6 @@ public class Main {
                     "Run a demo of the file tools (get_files_info, get_file_content, and write_file)"),
             new Flag("run-tests", "rt", "Run Maven tests in the sandbox directory")
     };
-
-    /**
-     * Sends a prompt to the Gemini API and returns the response.
-     * 
-     * @param prompt  String containing the prompt to pass along
-     * @param apiKey  String Gemini API key to use for the request
-     * @param verbose boolean whether to print verbose output
-     * @return String containing the response from the Gemini API
-     * @throws java.io.IOException
-     * @throws InterruptedException
-     */
-    private static String sendPrompt(String prompt, String apiKey, boolean verbose)
-            throws java.io.IOException, InterruptedException {
-
-        if (prompt == null || prompt.isBlank()) {
-            throw new IllegalArgumentException("Prompt must not be null or blank.");
-        }
-        if (prompt.length() > 5000) {
-            throw new IllegalArgumentException("Prompt must not exceed 5000 characters.");
-        }
-        if (apiKey == null || apiKey.isBlank()) {
-            throw new IllegalArgumentException("Gemini API key must not be null or blank.");
-        }
-
-        String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
-
-        JSONObject requestBody = new JSONObject()
-                .put("contents", new JSONArray()
-                        .put(new JSONObject()
-                                .put("parts", new JSONArray()
-                                        .put(new JSONObject().put("text", prompt)))));
-
-        HttpClient client = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5))
-                .build();
-        int maxRetries = 5;
-        int attemptNum = 0;
-
-        while (true) {
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(endpoint))
-                    .timeout(Duration.ofSeconds(50))
-                    .header("Content-Type", "application/json")
-                    .header("x-goog-api-key", apiKey)
-                    .POST(HttpRequest.BodyPublishers.ofString(requestBody.toString()))
-                    .build();
-
-            if (verbose) {
-                System.out.println("Sending request to Gemini, attempt " + (attemptNum + 1) + "...");
-            }
-
-            HttpResponse<String> response;
-
-            response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            int status = response.statusCode();
-
-            if (status >= 200 && status < 300) {
-                JSONObject json = new JSONObject(response.body());
-
-                return json.getJSONArray("candidates")
-                        .getJSONObject(0)
-                        .getJSONObject("content")
-                        .getJSONArray("parts")
-                        .getJSONObject(0)
-                        .getString("text");
-            }
-
-            boolean retryable = status == 500 || status == 502 || status == 503;
-
-            // If the request failed and is not retryable, or if we've exhausted our
-            // retries, throw an exception
-            if (!retryable || attemptNum >= maxRetries) {
-                throw new java.io.IOException(
-                        "Gemini request failed with HTTP status " + status
-                                + ": " + response.body());
-            }
-
-            long delaySeconds = 1L << attemptNum; // exponential backoff: 1, 2, 4, 8, 16 seconds
-
-            if (verbose) {
-                System.out.println(
-                        "Gemini returned HTTP " + status
-                                + ". Retrying in " + delaySeconds + " second(s)...");
-            }
-
-            Thread.sleep(delaySeconds * 1000L);
-            attemptNum++;
-
-        }
-    }
 
     /**
      * Print the available command-line flags.
@@ -157,10 +66,10 @@ public class Main {
         GetFilesInfoTool info_tool = new GetFilesInfoTool();
         GetFileContentTool content_tool = new GetFileContentTool();
         WriteFileTool write_tool = new WriteFileTool(false);
-        info_tool.execute();
-        content_tool.execute("test.txt");
-        write_tool.execute("test.txt", "This is a test. " + new Date().toString());
-        content_tool.execute("test.txt");
+        info_tool.execute(true, ".");
+        content_tool.execute(true, "test.txt");
+        write_tool.execute(true, "test.txt", "This is a test. " + new Date().toString());
+        content_tool.execute(true, "test.txt");
     }
 
     /**
@@ -199,7 +108,7 @@ public class Main {
                 if (flag.name().equals("run-tests")) {
                     System.out.println("Running Maven tests in the sandbox directory...");
                     RunJavaTestsTool runTestsTool = new RunJavaTestsTool();
-                    runTestsTool.execute();
+                    runTestsTool.execute(verbose);
                     System.exit(0);
                 }
                 if (flag.name().equals("verbose")) {
@@ -246,12 +155,54 @@ public class Main {
             System.out.println("Sending prompt: \"" + prompt + "\"");
         }
 
+        ModelResponse response = null;
+        List<Message> history = new ArrayList<>();
+        JSONArray geminiTools = GeminiToolSchemaAdapter.loadTools();
+
         for (int i = 0; i < MAX_ITERATIONS; ++i) {
+            response = GeminiFlashConnection.sendPrompt(prompt, apiKey, verbose, geminiTools, history);
 
+            history.add(response.asMessage());
+
+            if (!response.hasToolCall()) {
+                if (verbose) {
+                    System.out.println("No tool call found in response. Stopping.");
+                }
+                break;
+            }
+
+            ToolCall call = response.getToolCall();
+            if (Utils.requiresApproval(call) && !Utils.approvedByHuman(call)) {
+                if (verbose) {
+                    System.out.println("Tool call requires approval but was not approved. Skipping.");
+                }
+                history.add(Message.tool("Tool call requires approval but was not approved. Skipping."));
+                continue;
+            }
+
+            AgentTool tool = ToolRegistry.getTool(call.getToolName());
+            if (tool == null) {
+                if (verbose) {
+                    System.err.println("Unknown tool: " + call.getToolName());
+                }
+                history.add(Message.tool("Unknown tool: " + call.getToolName()));
+                continue;
+            }
+
+            try {
+                String result = tool.execute(verbose, call.getArgs());
+                history.add(Message.tool(result));
+
+            } catch (Exception e) {
+                if (verbose) {
+                    System.err.println("Error executing tool " + call.getToolName() + ": " + e.getMessage());
+                    // e.printStackTrace();
+                }
+                history.add(Message.tool("Error executing tool " + call.getToolName() + ": " + e.getMessage()));
+            }
         }
-        String response = sendPrompt(prompt, apiKey, verbose);
 
-        System.out.println("\nGemini response:");
-        System.out.println(response);
+        System.out.println("\nGemini summary:");
+        System.out.println(response.getText());
     }
 }
