@@ -1,4 +1,4 @@
-package edu.comp331;
+package edu.comp331.tools;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -34,5 +34,5 @@ public interface AgentTool {
 
     public String description();
 
-    public void execute(String... args) throws IllegalArgumentException, IOException;
+    public String execute(boolean verbose, String... args) throws IllegalArgumentException, IOException;
 }

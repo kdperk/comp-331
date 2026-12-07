@@ -1,4 +1,4 @@
-package edu.comp331;
+package edu.comp331.tools;
 
 import java.io.IOException;
 import java.io.BufferedReader;
@@ -13,7 +13,7 @@ import static edu.comp331.Main.SANDBOX_BASE_DIR;
 
 public class WriteFileTool implements AgentTool {
 
-    static final int MAX_CHARACTERS = 10100;
+    public static final int MAX_CHARACTERS = 10100;
     private final boolean confirmationRequired;
     private final BufferedReader input;
     private final PrintStream output;
@@ -26,7 +26,7 @@ public class WriteFileTool implements AgentTool {
         this(confirmationRequired, System.in, System.out);
     }
 
-    WriteFileTool(boolean confirmationRequired, InputStream input, PrintStream output) {
+    public WriteFileTool(boolean confirmationRequired, InputStream input, PrintStream output) {
         this.confirmationRequired = confirmationRequired;
         this.input = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8));
         this.output = output;
@@ -43,7 +43,7 @@ public class WriteFileTool implements AgentTool {
     }
 
     @Override
-    public void execute(String... args) {
+    public String execute(boolean verbose, String... args) {
         try {
             if (args == null || args.length != 2) {
                 throw new IllegalArgumentException("Expected a file path and text value.");
@@ -70,12 +70,20 @@ public class WriteFileTool implements AgentTool {
             }
 
             if (confirmationRequired && !confirmWrite(path)) {
-                output.println("\tWrite cancelled.");
-                return;
+                // output.println("\tWrite cancelled.");
+                if (verbose) {
+                    System.out.println("\tWrite cancelled.");
+                }
+                return "\tWrite cancelled.";
             }
 
             Files.writeString(path, content);
-            output.println("\tSuccessfully wrote data to " + path);
+            // output.println("\tSuccessfully wrote data to " + path);
+            if (verbose) {
+                System.out.println("\tSuccessfully wrote data to " + path);
+            }
+            return "\tSuccessfully wrote data to " + path;
+
         } catch (IOException | RuntimeException e) {
             System.err.println("\tFailed to write file: " + e.getMessage());
             if (e instanceof RuntimeException runtimeException) {

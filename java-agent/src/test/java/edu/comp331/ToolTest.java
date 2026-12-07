@@ -17,6 +17,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import edu.comp331.tools.GetFileContentTool;
+import edu.comp331.tools.GetFilesInfoTool;
+import edu.comp331.tools.WriteFileTool;
+
 class ToolTest {
 
     private final Path sandbox = Main.SANDBOX_BASE_DIR;
@@ -49,7 +53,7 @@ class ToolTest {
 
     @Test
     void getFileContentReadsExistingFile() throws IllegalArgumentException, IOException {
-        new GetFileContentTool().execute(relativePath(fixture));
+        new GetFileContentTool().execute(true, relativePath(fixture));
 
         assertTrue(stdout().contains("fixture content"));
         assertTrue(stdout().contains(fixture.getFileName().toString()));
@@ -60,7 +64,7 @@ class ToolTest {
         String content = "A".repeat(GetFileContentTool.MAX_CHARACTERS + 1);
         Files.writeString(fixture, content);
 
-        new GetFileContentTool().execute(relativePath(fixture));
+        new GetFileContentTool().execute(true, relativePath(fixture));
 
         assertTrue(stdout().contains("A".repeat(GetFileContentTool.MAX_CHARACTERS) + "..."));
         assertTrue(!stdout().contains(content));
@@ -70,36 +74,34 @@ class ToolTest {
     void getFileContentRejectsMissingFilesDirectoriesTraversalAndInvalidArguments() {
         GetFileContentTool tool = new GetFileContentTool();
 
-        assertThrows(NoSuchFileException.class, () -> tool.execute("missing-file.txt"));
-        assertThrows(IllegalArgumentException.class, () -> tool.execute(""));
-        assertThrows(IllegalArgumentException.class, () -> tool.execute("../java-agent/pom.xml"));
-        assertThrows(IllegalArgumentException.class, () -> tool.execute());
-        assertThrows(IllegalArgumentException.class, () -> tool.execute((String[]) null));
+        assertThrows(NoSuchFileException.class, () -> tool.execute(true, "missing-file.txt"));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute(true, ""));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute(true, "../java-agent/pom.xml"));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute(true));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute(true, (String[]) null));
     }
 
     @Test
-    void getFilesInfoListsSandboxForMissingAndNullArguments() throws IllegalArgumentException, IOException {
+    void getFilesInfoRequiresAnExplicitPath() {
         GetFilesInfoTool tool = new GetFilesInfoTool();
 
-        tool.execute();
-        assertTrue(stdout().contains(fixture.getFileName().toString()));
-
-        output.reset();
-        tool.execute((String[]) null);
-        assertTrue(stdout().contains("Directory"));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute(true));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute(true, (String[]) null));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute(true, ""));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute(true, "  "));
     }
 
     @Test
     void getFilesInfoListsValidDirectoryAndRejectsInvalidInputs() throws IllegalArgumentException, IOException {
         GetFilesInfoTool tool = new GetFilesInfoTool();
 
-        tool.execute(".");
+        tool.execute(true, ".");
         assertTrue(stdout().contains(fixture.getFileName().toString()));
 
-        assertThrows(IllegalArgumentException.class, () -> tool.execute(relativePath(fixture)));
-        assertThrows(NoSuchFileException.class, () -> tool.execute("missing-directory"));
-        assertThrows(IllegalArgumentException.class, () -> tool.execute("../java-agent"));
-        assertThrows(IllegalArgumentException.class, () -> tool.execute("one", "two"));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute(true, relativePath(fixture)));
+        assertThrows(NoSuchFileException.class, () -> tool.execute(true, "missing-directory"));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute(true, "../java-agent"));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute(true, "one", "two"));
     }
 
     @Test
@@ -108,12 +110,12 @@ class ToolTest {
         extraPath = Files.createTempFile(sandbox, "write-test-", ".txt");
         Files.delete(extraPath);
 
-        tool.execute(relativePath(extraPath), "new content");
+        tool.execute(true, relativePath(extraPath), "new content");
         assertEquals("new content", Files.readString(extraPath));
         assertTrue(stdout().contains("Successfully wrote data"));
 
         output.reset();
-        tool.execute(relativePath(extraPath), "replacement content");
+        tool.execute(true, relativePath(extraPath), "replacement content");
         assertEquals("replacement content", Files.readString(extraPath));
         assertTrue(stdout().contains("Successfully wrote data"));
     }
@@ -125,7 +127,7 @@ class ToolTest {
         Files.delete(extraPath);
         String content = "B".repeat(WriteFileTool.MAX_CHARACTERS);
 
-        tool.execute(relativePath(extraPath), content);
+        tool.execute(true, relativePath(extraPath), content);
 
         assertEquals(content, Files.readString(extraPath));
     }
@@ -136,7 +138,7 @@ class ToolTest {
         PrintStream confirmationOutput = new PrintStream(output, true, StandardCharsets.UTF_8);
         WriteFileTool tool = new WriteFileTool(true, input, confirmationOutput);
 
-        tool.execute(relativePath(fixture), "confirmed content");
+        tool.execute(true, relativePath(fixture), "confirmed content");
 
         assertEquals("confirmed content", Files.readString(fixture));
         assertTrue(stdout().contains("Write to"));
@@ -149,7 +151,7 @@ class ToolTest {
         PrintStream confirmationOutput = new PrintStream(output, true, StandardCharsets.UTF_8);
         WriteFileTool tool = new WriteFileTool(true, input, confirmationOutput);
 
-        tool.execute(relativePath(fixture), "discarded content");
+        tool.execute(true, relativePath(fixture), "discarded content");
 
         assertEquals("fixture content", Files.readString(fixture));
         assertTrue(stdout().contains("Write cancelled"));
@@ -161,13 +163,13 @@ class ToolTest {
         String missingParentPath = "missing-parent/file.txt";
         String overLimit = "C".repeat(WriteFileTool.MAX_CHARACTERS + 1);
 
-        assertThrows(IllegalArgumentException.class, () -> tool.execute("", "content"));
-        assertThrows(RuntimeException.class, () -> tool.execute(missingParentPath, "content"));
-        assertThrows(IllegalArgumentException.class, () -> tool.execute("../java-agent/outside.txt", "content"));
-        assertThrows(IllegalArgumentException.class, () -> tool.execute("one"));
-        assertThrows(IllegalArgumentException.class, () -> tool.execute((String[]) null));
-        assertThrows(IllegalArgumentException.class, () -> tool.execute(relativePath(fixture), null));
-        assertThrows(IllegalArgumentException.class, () -> tool.execute(relativePath(fixture), overLimit));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute(true, "", "content"));
+        assertThrows(RuntimeException.class, () -> tool.execute(true, missingParentPath, "content"));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute(true, "../java-agent/outside.txt", "content"));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute(true, "one"));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute(true, (String[]) null));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute(true, relativePath(fixture), null));
+        assertThrows(IllegalArgumentException.class, () -> tool.execute(true, relativePath(fixture), overLimit));
         assertTrue(stderr().contains("Failed to write file"));
     }
 
