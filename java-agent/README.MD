@@ -94,3 +94,38 @@ mvn exec:java "-Dexec.args=-v 'Can you display the contents of the base sandbox 
   - In a Gemini response, a 'text' part and a 'functionCall' part are both not allowed to exist.
   - A thoughtSignature can exist for parts other than 'functionCall' even though examples don't ever specifically show it.
   - The potential order of tool arguments as they arrive by JSON and are passed to the tool execution
+
+
+### Maven Testing Output
+```
+ mvntest                                                                                                                                                                                               
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] -----------------------< edu.comp331:java-agent >-----------------------
+[INFO] 
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running edu.comp331.connections.GeminiFlashConnectionTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.029 s -- in edu.comp331.connections.GeminiFlashConnectionTest
+[INFO] Running edu.comp331.GeminiToolSchemaAdapterTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in edu.comp331.GeminiToolSchemaAdapterTest
+[INFO] Running edu.comp331.messages.GeminiFlashMessageTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in edu.comp331.messages.GeminiFlashMessageTest
+[INFO] Running edu.comp331.responses.GeminiFlashModelResponseTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in edu.comp331.responses.GeminiFlashModelResponseTest
+[INFO] Running edu.comp331.ToolCallRegistryTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.034 s -- in edu.comp331.ToolCallRegistryTest
+[INFO] Running edu.comp331.ToolTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.022 s -- in edu.comp331.ToolTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 31, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  1.084 s
+[INFO] Finished at: 2026-12-06T22:52:01-05:00
+[INFO] ------------------------------------------------------------------------
+```
