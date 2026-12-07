@@ -19,7 +19,7 @@ Define a multi-step loop a custom agent can follow to generate output.
   - Tools must target files inside the sandbox.
   - Invalid calls should be rejected before execution.
 - Approval: Pause for human approval when necessary:
-  - File writes: Require approval for each specific file write tool call. Show a diff for each proposed change prior to approval request.
+  - File writes: Require approval for each specific file write tool call.
   - Running tests: Each loop iteration requires separate approval for running tests.
   - Other defined approval points. 
   - Stop action if approval is denied.
@@ -85,7 +85,7 @@ mvn exec:java "-Dexec.args=-v 'Can you display the contents of the base sandbox 
 ```
 
 ### Copilot Usage
-- For this project, a lot of usage as a sounding board for ideas, getting API specs, showing expected JSON formats, etc. 
+- For this project, a lot of Copilot usage was as a sounding board for ideas, getting API specs, showing expected JSON formats, etc. 
 - Helped refine the initial agent loop displayed earlier in this document. Took my initial ideas and advised me to be more specific in some cases, and add clear constraints in others. 
 - Revised my initial tests for the minimal framework of app.
 - Fully created tests focused on testing importing and exporting of JSON files based on the correctly formatted .json files I provided (which it validated against the API spec).
